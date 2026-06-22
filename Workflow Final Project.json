@@ -1,0 +1,455 @@
+{
+  "name": "Revisi Final Project Schedule",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 8 1 * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1232,
+        96
+      ],
+      "id": "1542684a-8009-40fa-8439-f1dbd65f7bed",
+      "name": "Schedule Trigger (Tanggal 1 Tiap Bulan)"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ogwpYJ0-Ds8q6HrLc2J1d0M4mfRHeTohbqkJL6ii9rQ",
+          "mode": "list",
+          "cachedResultName": "Laporan Keuangan",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ogwpYJ0-Ds8q6HrLc2J1d0M4mfRHeTohbqkJL6ii9rQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ogwpYJ0-Ds8q6HrLc2J1d0M4mfRHeTohbqkJL6ii9rQ/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -896,
+        96
+      ],
+      "id": "1ae4478d-7bff-4185-bfcd-48b3628f400c",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xVxTPM4MrLfHI6ly",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let rows = items.map(item => item.json);\n\nconst bulan = $('Set Parameter Otomatis1').first().json.bulan_laporan;\nconst filterDivisi = rows[0]?.filter_divisi || 'Semua Divisi';\nconst formatNarasi = rows[0]?.format_narasi || 'Laporan CFO Lengkap';\nconst emailPenerima = $('Set Parameter Otomatis1').first().json.email_penerima;\n\nif (filterDivisi !== 'Semua Divisi') {\n  rows = rows.filter(r => r.Divisi === filterDivisi);\n}\n\nconst totalPemasukan = rows.reduce((sum, r) => sum + (Number(r.Pemasukan) || 0), 0);\nconst totalPengeluaran = rows.reduce((sum, r) => sum + (Number(r.Pengeluaran) || 0), 0);\nconst cashflowNetto = totalPemasukan - totalPengeluaran;\n\nlet markdown = `# LAPORAN KEUANGAN PERUSAHAAN\\n`;\nmarkdown += `**Bulan:** ${bulan} | **Divisi:** ${filterDivisi}\\n\\n`;\nmarkdown += `| Tanggal | Divisi | Kategori | Pemasukan | Pengeluaran | Metode Pembayaran | PIC | Status |\\n`;\nmarkdown += `|---|---|---|---|---|---|---|---|\\n`;\n\nrows.forEach(r => {\n  markdown += `| ${r.Tanggal} | ${r.Divisi} | ${r.Kategori} | Rp ${Number(r.Pemasukan).toLocaleString('id-ID')} | Rp ${Number(r.Pengeluaran).toLocaleString('id-ID')} | ${r['Metode Pembayaran']} | ${r.PIC} | ${r.Status} |\\n`;\n});\n\nmarkdown += `\\n**Total Pemasukan:** Rp ${totalPemasukan.toLocaleString('id-ID')}\\n`;\nmarkdown += `**Total Pengeluaran:** Rp ${totalPengeluaran.toLocaleString('id-ID')}\\n`;\nmarkdown += `**Cashflow Netto:** Rp ${cashflowNetto.toLocaleString('id-ID')}\\n`;\n\nlet instruksiFormat = '';\nif (formatNarasi === 'Ringkasan Eksekutif') {\n  instruksiFormat = 'Buat RINGKASAN EKSEKUTIF singkat maksimal 3 paragraf. Fokus pada: kondisi cashflow keseluruhan, 1 temuan penting, dan 1 rekomendasi utama.';\n} else if (formatNarasi === 'Narasi Per Divisi') {\n  instruksiFormat = 'Buat NARASI PER DIVISI. Untuk setiap divisi yang muncul di data, tulis 1 paragraf berisi: total pengeluaran divisi tersebut, kategori pengeluaran terbesar, dan status efisiensinya.';\n} else {\n  instruksiFormat = 'Buat LAPORAN CFO LENGKAP berformat profesional. Tentukan: (1) Divisi dengan pengeluaran terbesar, (2) Kategori pengeluaran tertinggi, (3) Kondisi cashflow perusahaan, (4) Risiko keuangan yang mungkin terjadi, (5) 3 rekomendasi efisiensi biaya.';\n}\n\nreturn [\n  {\n    json: {\n      laporan: markdown,\n      instruksi_format: instruksiFormat,\n      format_narasi: formatNarasi,\n      bulan_laporan: bulan,\n      filter_divisi: filterDivisi,\n      email_penerima: emailPenerima,\n      total_pemasukan: totalPemasukan,\n      total_pengeluaran: totalPengeluaran,\n      cashflow_netto: cashflowNetto\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -544,
+        96
+      ],
+      "id": "b773f7e6-04f4-4f0a-841f-5fbb5700896e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Bertindaklah sebagai CFO profesional perusahaan. Tulis laporan dalam Bahasa Indonesia yang formal dan mudah dipahami.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify(\n        \"Analisis laporan keuangan perusahaan berikut untuk bulan \" + $json.bulan_laporan + \".\\n\\n\" +\n        \"FORMAT YANG DIMINTA: \" + $json.instruksi_format + \"\\n\\n\" +\n        ($json.catatan_ai ? \"CATATAN TAMBAHAN DARI REQUESTER: \" + $json.catatan_ai + \"\\n\\n\" : \"\") +\n        \"DATA LAPORAN KEUANGAN:\\n\" + $json.laporan\n      ) }}\n    }\n  ],\n  \"temperature\": 0.5\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -368,
+        96
+      ],
+      "id": "b4f43e64-beb7-4a78-af1c-de45bd062558",
+      "name": "HTTP Request ke Groq AI"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "if-cond-001",
+              "leftValue": "={{ Array.isArray($json.choices) && $json.choices.length > 0 && $json.choices[0].message?.content ? 'ok' : '' }}",
+              "rightValue": "ok",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -192,
+        96
+      ],
+      "id": "1e162462-0ae1-4314-9d59-2b94534641d4",
+      "name": "IF: Groq Berhasil?"
+    },
+    {
+      "parameters": {
+        "html": "<!DOCTYPE html>\n<html lang=\"id\">\n<head>\n<meta charset=\"UTF-8\">\n<title>Laporan Arus Kas Naratif</title>\n<style>\n  body { font-family: Arial, sans-serif; background: #f4f7fb; padding: 40px; color: #333; }\n  .container { max-width: 900px; margin: auto; background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }\n  .header { background: linear-gradient(135deg, #2563eb, #1e3a8a); color: white; padding: 40px; }\n  .header h1 { margin: 0; font-size: 32px; }\n  .header p { margin-top: 10px; opacity: 0.9; }\n  .badge { display: inline-block; background: #dbeafe; color: #1d4ed8; padding: 6px 14px; border-radius: 30px; font-size: 13px; margin-top: 12px; font-weight: bold; }\n  .badge-format { display: inline-block; background: #d1fae5; color: #065f46; padding: 6px 14px; border-radius: 30px; font-size: 13px; margin-top: 12px; margin-left: 8px; font-weight: bold; }\n  .content { padding: 40px; }\n  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 35px; }\n  .stat-box { background: white; border-radius: 15px; padding: 20px; text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.05); border: 1px solid #e5e7eb; }\n  .stat-box h3 { margin: 0; color: #6b7280; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }\n  .stat-box p { font-size: 20px; font-weight: bold; margin-top: 8px; color: #111827; }\n  .stat-box p.positive { color: #059669; }\n  .stat-box p.negative { color: #dc2626; }\n  .card { background: #f8fafc; border-left: 6px solid #2563eb; padding: 25px; border-radius: 12px; margin-bottom: 30px; }\n  .card h2 { margin-top: 0; color: #1e3a8a; margin-bottom: 20px; }\n  .analysis { line-height: 1.9; font-size: 15px; color: #374151; }\n  .analysis h1, .analysis h2, .analysis h3 { color: #1e3a8a; margin-top: 25px; }\n  .analysis p { margin-bottom: 15px; }\n  .analysis ul { padding-left: 20px; }\n  .analysis li { margin-bottom: 10px; }\n  table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }\n  table th { background: #2563eb; color: white; padding: 10px 12px; text-align: left; }\n  table td { border: 1px solid #e5e7eb; padding: 8px 12px; }\n  table tr:nth-child(even) td { background: #f9fafb; }\n  .highlight { color: #2563eb; font-weight: bold; }\n  .footer { background: #111827; color: white; text-align: center; padding: 20px; font-size: 13px; }\n  .meta-info { font-size: 13px; color: #6b7280; margin-top: 8px; }\n</style>\n</head>\n<body>\n<div class=\"container\">\n  <div class=\"header\">\n    <h1>Laporan Arus Kas Naratif</h1>\n    <p class=\"meta-info\">Bulan: <strong style=\"color:white\">{{ $('Code in JavaScript').item.json.bulan_laporan }}</strong> &nbsp;|&nbsp; Divisi: <strong style=\"color:white\">{{ $('Code in JavaScript').item.json.filter_divisi }}</strong></p>\n    <div class=\"badge\">Generated by n8n + Groq AI</div>\n    <div class=\"badge-format\">{{ $('Code in JavaScript').item.json.format_narasi }}</div>\n  </div>\n  <div class=\"content\">\n    <div class=\"stats\">\n      <div class=\"stat-box\">\n        <h3>Total Pemasukan</h3>\n        <p class=\"positive\">Rp {{ Number($('Code in JavaScript').item.json.total_pemasukan).toLocaleString('id-ID') }}</p>\n      </div>\n      <div class=\"stat-box\">\n        <h3>Total Pengeluaran</h3>\n        <p class=\"negative\">Rp {{ Number($('Code in JavaScript').item.json.total_pengeluaran).toLocaleString('id-ID') }}</p>\n      </div>\n      <div class=\"stat-box\">\n        <h3>Cashflow Netto</h3>\n        <p class=\"{{ $('Code in JavaScript').item.json.cashflow_netto >= 0 ? 'positive' : 'negative' }}\">Rp {{ Number($('Code in JavaScript').item.json.cashflow_netto).toLocaleString('id-ID') }}</p>\n      </div>\n    </div>\n    <div class=\"card\">\n      <h2>Narasi Laporan AI</h2>\n      <div class=\"analysis\">\n        {{\n          $json.choices[0].message.content\n          .replace(/\\n/g, '<br>')\n          .replace(/\\*\\*(.*?)\\*\\*/g, '<strong>$1</strong>')\n        }}\n      </div>\n    </div>\n    <div class=\"card\">\n      <h2>Ringkasan Keuangan</h2>\n      <table>\n        <tr><th>Kategori</th><th>Nominal</th></tr>\n        <tr><td>Total Pemasukan</td><td class=\"highlight\">Rp {{ Number($('Code in JavaScript').item.json.total_pemasukan).toLocaleString('id-ID') }}</td></tr>\n        <tr><td>Total Pengeluaran</td><td class=\"highlight\">Rp {{ Number($('Code in JavaScript').item.json.total_pengeluaran).toLocaleString('id-ID') }}</td></tr>\n        <tr><td>Cashflow Netto</td><td class=\"highlight\">Rp {{ Number($('Code in JavaScript').item.json.cashflow_netto).toLocaleString('id-ID') }}</td></tr>\n      </table>\n    </div>\n  </div>\n  <div class=\"footer\">&copy; 2026 Financial AI Report System &bull; Powered by n8n Automation</div>\n</div>\n</body>\n</html>"
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e5d84693-33f2-4aa1-ae33-eec459d56e82",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "html_content": "={{$json.html}}",
+        "output_format": "file",
+        "output_filename": "={{ 'Laporan_Arus_Kas_' + $('Code in JavaScript').item.json.bulan_laporan.replace(/ /g, '_') + '_' + $('Code in JavaScript').item.json.filter_divisi.replace(/ /g, '_') }}"
+      },
+      "type": "n8n-nodes-htmlcsstopdf.htmlcsstopdf",
+      "typeVersion": 1,
+      "position": [
+        160,
+        0
+      ],
+      "id": "38d41085-062e-495f-bc1f-3fa8f0461144",
+      "name": "Convert HTML to PDF",
+      "credentials": {
+        "htmlcsstopdfApi": {
+          "id": "Du7JlsyxHTKAEAdZ",
+          "name": "HTML to PDF account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "=herecemin@gmail.com",
+        "subject": "={{ 'Laporan Arus Kas Naratif - ' + $('Code in JavaScript').item.json.bulan_laporan + ' (' + $('Code in JavaScript').item.json.filter_divisi + ')' }}",
+        "message": "={{ '<p>Halo,</p><p>Terlampir laporan arus kas naratif <strong>' + $('Code in JavaScript').item.json.bulan_laporan + '</strong> untuk divisi <strong>' + $('Code in JavaScript').item.json.filter_divisi + '</strong> yang di-generate secara otomatis oleh sistem AI kami.</p><p><strong>Format laporan:</strong> ' + $('Code in JavaScript').item.json.format_narasi + '</p><p>Silakan hubungi tim Finance jika ada pertanyaan.</p><p>Mohon meninjau laporan tersebut sebagai bahan evaluasi dan pendukung dalam proses pengambilan keputusan bisnis.</p><p>Terima kasih atas perhatian dan kerja samanya.</p><br><p>Hormat kami,</p><p><b>Finance Analytics System</b><br>PT XYZ Indonesia</p>' }}",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        0
+      ],
+      "id": "536b0c2f-9f83-4fd4-9a34-1e82dec9a6bf",
+      "name": "Send Laporan ke Stakeholder",
+      "webhookId": "26a50acc-39a1-4d91-9fb5-1c03100cde84",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "xmrDMl6A0wbRXgCA",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "herecemin@gmail.com",
+        "subject": "={{ '[ERROR] Gagal Generate Laporan Arus Kas - ' + $('Code in JavaScript').item.json.bulan_laporan }}",
+        "message": "={{ '<p>Halo Admin,</p><p>Terjadi <strong>error</strong> saat generate laporan arus kas otomatis.</p><p><strong>Detail:</strong></p><ul><li><strong>Bulan:</strong> ' + $('Code in JavaScript').item.json.bulan_laporan + '</li><li><strong>Divisi:</strong> ' + $('Code in JavaScript').item.json.filter_divisi + '</li><li><strong>Waktu:</strong> ' + new Date().toLocaleString('id-ID') + '</li><li><strong>Penyebab:</strong> Response dari Groq AI tidak valid atau kosong (field choices tidak ditemukan)</li></ul><p>Silakan cek workflow n8n dan API key Groq.</p><p>Salam,<br>n8n Automation System</p>' }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        192
+      ],
+      "id": "ff6e8aed-2fc7-4f2f-b7e4-e3e14d8b05be",
+      "name": "Send Notifikasi Error ke Admin",
+      "webhookId": "03548ba2-8911-4bed-bc88-ef38405d2805",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "xmrDMl6A0wbRXgCA",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f065fe23-7c43-4152-9c0a-786d8ffd9f61",
+              "name": "Tanggal",
+              "value": "={{ $json.Tanggal }}",
+              "type": "string"
+            },
+            {
+              "id": "3a850b9a-e746-4434-bce2-fc3247d93137",
+              "name": "Divisi",
+              "value": "={{ $json.Divisi }}",
+              "type": "string"
+            },
+            {
+              "id": "74ca5157-9a5c-4daf-97ac-c960de55cfc7",
+              "name": "Kategori",
+              "value": "={{ $json.Kategori }}",
+              "type": "string"
+            },
+            {
+              "id": "52dd29ed-f19d-41cb-ba78-b00deee20cc3",
+              "name": "Pemasukan",
+              "value": "={{ $json.Pemasukan }}",
+              "type": "number"
+            },
+            {
+              "id": "6878498d-0d5a-4724-aa03-5914e4d23e2c",
+              "name": "Pengeluaran",
+              "value": "={{ $json.Pengeluaran }}",
+              "type": "number"
+            },
+            {
+              "id": "50011d6e-002f-412e-a5df-5ddc1be00bfd",
+              "name": "Metode Pembayaran",
+              "value": "={{ $json['Metode Pembayaran'] }}",
+              "type": "string"
+            },
+            {
+              "id": "b3e6a697-c47c-4a93-a6a4-d67945164e7e",
+              "name": "Keterangan",
+              "value": "={{ $json.Keterangan }}",
+              "type": "string"
+            },
+            {
+              "id": "7ca94256-77d4-4404-94c5-d5dc197ae5a9",
+              "name": "PIC",
+              "value": "={{ $json.PIC }}",
+              "type": "string"
+            },
+            {
+              "id": "3f07c6d7-f14e-4233-b2ea-0e6e4b87de80",
+              "name": "Status",
+              "value": "={{ $json.Status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -704,
+        96
+      ],
+      "id": "49b23a0b-a288-40c8-963f-2f9569b63572",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-0001",
+              "name": "bulan_laporan",
+              "value": "={{ DateTime.now().minus({months: 1}).setLocale('id').toFormat('MMMM yyyy') }}",
+              "type": "string"
+            },
+            {
+              "id": "set-0002",
+              "name": "filter_divisi",
+              "value": "Semua Divisi",
+              "type": "string"
+            },
+            {
+              "id": "set-0003",
+              "name": "format_narasi",
+              "value": "Laporan CFO Lengkap",
+              "type": "string"
+            },
+            {
+              "id": "set-0004",
+              "name": "email_penerima",
+              "value": "herecemin@gmail.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1056,
+        96
+      ],
+      "id": "64e590ec-6a08-4c2c-b5b8-0065ea78e5a3",
+      "name": "Set Parameter Otomatis1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger (Tanggal 1 Tiap Bulan)": {
+      "main": [
+        [
+          {
+            "node": "Set Parameter Otomatis1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request ke Groq AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request ke Groq AI": {
+      "main": [
+        [
+          {
+            "node": "IF: Groq Berhasil?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: Groq Berhasil?": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Notifikasi Error ke Admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Convert HTML to PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert HTML to PDF": {
+      "main": [
+        [
+          {
+            "node": "Send Laporan ke Stakeholder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Parameter Otomatis1": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e86d28fc-b0e0-4bdf-a003-dae5def0e9af",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "31924024efc9065185e3e7ab63e52fbb4d999b3202de964c2353cce18a78ff23"
+  },
+  "nodeGroups": [],
+  "id": "tcxLduTSXwWrF0Mo",
+  "tags": []
+}
